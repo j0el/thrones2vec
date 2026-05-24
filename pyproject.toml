@@ -1,0 +1,14 @@
+[project]
+name = "thrones2vec"
+version = "0.1.0"
+description = "Interactive Word Vector Explorer trained on the Game of Thrones corpus"
+requires-python = ">=3.12"
+dependencies = [
+    "flask>=3.0",
+    "flask-cors>=4.0",
+    "gensim>=4.3",
+    "nltk>=3.8",
+    "numpy>=1.24",
+    "scikit-learn>=1.2",
+    "umap-learn>=0.5",
+]

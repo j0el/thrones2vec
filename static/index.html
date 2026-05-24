@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Thrones2Vec — Word Vector Explorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Cinzel:wght@400;600&family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --blood: #8B1A1A; --gold: #C9A84C; --gold-bright: #E8C96A;
+    --ash: #1A1410; --char: #0E0B08; --stone: #2A2218;
+    --parchment: #D4B896; --parchment-dim: #8B7355;
+    --ember: #E84A00; --ice: #5BA3C9;
+    --text: #D4C4A0; --text-dim: #7A6A50;
+    --border: rgba(201,168,76,0.25); --glow: rgba(201,168,76,0.15);
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--char);color:var(--text);font-family:'EB Garamond',Georgia,serif;font-size:16px;min-height:100vh;overflow-x:hidden;background-image:radial-gradient(ellipse at 20% 0%,rgba(139,26,26,.12) 0%,transparent 60%),radial-gradient(ellipse at 80% 100%,rgba(91,163,201,.08) 0%,transparent 60%)}
+  header{text-align:center;padding:2.5rem 1rem 1.5rem;border-bottom:1px solid var(--border);position:relative;overflow:hidden}
+  header::before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(139,26,26,.08) 0%,transparent 100%);pointer-events:none}
+  .sigil{font-size:2.4rem;margin-bottom:.4rem;filter:drop-shadow(0 0 20px rgba(201,168,76,.4));animation:breathe 4s ease-in-out infinite}
+  @keyframes breathe{0%,100%{filter:drop-shadow(0 0 20px rgba(201,168,76,.4))}50%{filter:drop-shadow(0 0 35px rgba(201,168,76,.7))}}
+  h1{font-family:'Cinzel Decorative',serif;font-size:clamp(1.4rem,4vw,2.6rem);color:var(--gold);letter-spacing:.05em;text-shadow:0 0 40px rgba(201,168,76,.3);line-height:1.2}
+  .tagline{font-family:'Cinzel',serif;font-size:.78rem;color:var(--parchment-dim);letter-spacing:.25em;text-transform:uppercase;margin-top:.5rem}
+  #statusBar{display:flex;align-items:center;gap:.8rem;padding:.6rem 1.5rem;background:rgba(26,20,16,.8);border-bottom:1px solid var(--border);font-family:'Cinzel',serif;font-size:.72rem;letter-spacing:.1em}
+  .status-dot{width:8px;height:8px;border-radius:50%;background:var(--text-dim);transition:background .3s,box-shadow .3s;flex-shrink:0}
+  .status-dot.ready{background:#4CAF50;box-shadow:0 0 8px #4CAF50}
+  .status-dot.training{background:var(--gold);box-shadow:0 0 8px var(--gold);animation:pulse 1s infinite}
+  .status-dot.error{background:var(--blood);box-shadow:0 0 8px var(--blood)}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+  #statusMsg{flex:1;color:var(--parchment-dim)}
+  #vocabBadge{background:rgba(201,168,76,.1);border:1px solid var(--border);color:var(--gold);padding:.1rem .6rem;border-radius:2px;font-size:.68rem}
+  .main-grid{display:grid;grid-template-columns:280px 1fr;min-height:calc(100vh - 160px)}
+  .sidebar{border-right:1px solid var(--border);padding:1.5rem 1rem;background:rgba(14,11,8,.5)}
+  .nav-btn{width:100%;display:flex;align-items:center;gap:.8rem;padding:.7rem 1rem;background:transparent;border:1px solid transparent;border-radius:3px;color:var(--text-dim);font-family:'Cinzel',serif;font-size:.72rem;letter-spacing:.1em;cursor:pointer;transition:all .2s;text-align:left}
+  .nav-btn:hover{color:var(--gold);border-color:var(--border);background:var(--glow)}
+  .nav-btn.active{color:var(--gold-bright);border-color:rgba(201,168,76,.4);background:rgba(201,168,76,.08)}
+  .nav-icon{font-size:1rem;flex-shrink:0}
+  .sidebar-divider{border:none;border-top:1px solid var(--border);margin:1rem 0}
+  .sidebar-label{font-family:'Cinzel',serif;font-size:.6rem;letter-spacing:.2em;color:var(--text-dim);text-transform:uppercase;padding:0 1rem;margin-bottom:.5rem;margin-top:1rem}
+  .panel{display:none;padding:2rem}
+  .panel.active{display:block}
+  .panel-title{font-family:'Cinzel Decorative',serif;font-size:1.1rem;color:var(--gold);margin-bottom:.3rem}
+  .panel-desc{font-style:italic;color:var(--text-dim);font-size:.9rem;margin-bottom:1.8rem;border-bottom:1px solid var(--border);padding-bottom:1rem}
+  .input-row{display:flex;gap:.8rem;align-items:flex-end;flex-wrap:wrap;margin-bottom:1.2rem}
+  .field{display:flex;flex-direction:column;gap:.3rem;flex:1;min-width:140px}
+  .field label{font-family:'Cinzel',serif;font-size:.62rem;letter-spacing:.15em;color:var(--parchment-dim);text-transform:uppercase}
+  input[type=text],input[type=number],select{background:rgba(26,20,16,.8);border:1px solid var(--border);color:var(--text);font-family:'EB Garamond',serif;font-size:1rem;padding:.5rem .8rem;border-radius:3px;outline:none;transition:border-color .2s,box-shadow .2s;width:100%}
+  input:focus,select:focus{border-color:rgba(201,168,76,.6);box-shadow:0 0 0 2px rgba(201,168,76,.1)}
+  select option{background:#1A1410}
+  .btn{padding:.55rem 1.4rem;font-family:'Cinzel',serif;font-size:.72rem;letter-spacing:.15em;text-transform:uppercase;border-radius:3px;border:1px solid;cursor:pointer;transition:all .2s;white-space:nowrap}
+  .btn-gold{background:rgba(201,168,76,.15);border-color:rgba(201,168,76,.5);color:var(--gold-bright)}
+  .btn-gold:hover{background:rgba(201,168,76,.25);box-shadow:0 0 15px rgba(201,168,76,.2)}
+  .btn-blood{background:rgba(139,26,26,.2);border-color:rgba(139,26,26,.5);color:#D44}
+  .btn-blood:hover{background:rgba(139,26,26,.35)}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  .results-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:.6rem;margin-top:1rem}
+  .result-card{background:rgba(26,20,16,.6);border:1px solid var(--border);border-radius:3px;padding:.7rem 1rem;display:flex;justify-content:space-between;align-items:center;transition:all .15s;cursor:pointer;animation:fadeUp .3s ease forwards;opacity:0}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+  .result-card:hover{border-color:rgba(201,168,76,.4);background:rgba(201,168,76,.06)}
+  .result-word{font-size:1.05rem;color:var(--parchment)}
+  .result-score{font-family:'Cinzel',serif;font-size:.68rem;color:var(--gold);background:rgba(201,168,76,.1);padding:.15rem .4rem;border-radius:2px}
+  .score-bar{height:3px;background:linear-gradient(90deg,var(--blood),var(--gold),#4CAF50);border-radius:2px;margin-top:.4rem;transform-origin:left;transition:transform .4s ease}
+  .sim-result{margin-top:1.5rem;text-align:center;padding:2rem;background:rgba(26,20,16,.6);border:1px solid var(--border);border-radius:4px}
+  .sim-words{font-size:1.3rem;color:var(--parchment);margin-bottom:1rem}
+  .sim-meter{width:100%;height:12px;background:rgba(255,255,255,.05);border-radius:6px;overflow:hidden;margin:.5rem auto;max-width:400px;border:1px solid var(--border)}
+  .sim-fill{height:100%;border-radius:6px;transition:width .8s cubic-bezier(.4,0,.2,1);background:linear-gradient(90deg,var(--blood),var(--gold))}
+  .sim-score{font-family:'Cinzel Decorative',serif;font-size:2.5rem;color:var(--gold-bright);text-shadow:0 0 30px rgba(201,168,76,.5);margin:.5rem 0}
+  .sim-label{font-style:italic;color:var(--text-dim);font-size:.9rem}
+  .analogy-formula{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;margin-bottom:1.5rem;padding:1rem 1.2rem;background:rgba(26,20,16,.4);border:1px solid var(--border);border-radius:3px;font-family:'Cinzel',serif;font-size:.8rem;color:var(--parchment-dim)}
+  .formula-op{color:var(--gold);font-size:1.1rem}
+  .formula-eq{color:var(--text-dim)}
+  .formula-result{color:var(--gold-bright);font-style:italic}
+  .word-chips{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:1rem}
+  .word-chip{background:rgba(26,20,16,.8);border:1px solid var(--border);color:var(--text);padding:.3rem .8rem;border-radius:2px;font-size:.9rem;cursor:pointer;transition:all .15s}
+  .word-chip.odd-one{border-color:var(--blood);background:rgba(139,26,26,.2);color:#D44;font-weight:600;animation:flash .6s ease}
+  @keyframes flash{0%,100%{box-shadow:none}50%{box-shadow:0 0 20px rgba(232,74,0,.4)}}
+  #vizCanvas{width:100%;aspect-ratio:16/9;background:rgba(14,11,8,.8);border:1px solid var(--border);border-radius:4px;position:relative;overflow:hidden}
+  .viz-controls{display:flex;gap:.8rem;flex-wrap:wrap;margin-bottom:1rem;align-items:center}
+  .train-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.5rem}
+  .progress-wrap{margin-top:1.5rem;display:none}
+  .progress-wrap.visible{display:block}
+  .progress-bar-outer{height:6px;background:rgba(255,255,255,.05);border-radius:3px;overflow:hidden;border:1px solid var(--border);margin:.5rem 0}
+  .progress-bar-inner{height:100%;background:linear-gradient(90deg,var(--blood),var(--gold));border-radius:3px;transition:width .4s ease;box-shadow:0 0 8px rgba(201,168,76,.4)}
+  .progress-msg{font-family:'Cinzel',serif;font-size:.7rem;letter-spacing:.1em;color:var(--parchment-dim);min-height:1.2em}
+  .empty-state{padding:2rem;text-align:center;color:var(--text-dim);font-style:italic;border:1px dashed var(--border);border-radius:4px;margin-top:1rem}
+  .error-msg{color:#D44;font-style:italic;margin-top:.8rem;font-size:.9rem}
+  .tooltip{position:fixed;background:rgba(14,11,8,.95);border:1px solid var(--border);color:var(--gold-bright);padding:.3rem .7rem;border-radius:3px;font-family:'Cinzel',serif;font-size:.7rem;pointer-events:none;z-index:9999;display:none}
+  #tsneCanvas{display:block;width:100%;height:100%;cursor:crosshair}
+  ::-webkit-scrollbar{width:6px}
+  ::-webkit-scrollbar-track{background:var(--char)}
+  ::-webkit-scrollbar-thumb{background:rgba(201,168,76,.2);border-radius:3px}
+  @media(max-width:700px){.main-grid{grid-template-columns:1fr}.sidebar{border-right:none;border-bottom:1px solid var(--border);padding:.8rem;display:flex;gap:.3rem;flex-wrap:wrap}.nav-btn{width:auto;padding:.4rem .7rem}.train-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="sigil">🐉</div>
+  <h1>Thrones<span style="color:var(--blood)">2</span>Vec</h1>
+  <p class="tagline">✦ Word Vector Explorer · Game of Thrones Corpus ✦</p>
+</header>
+<div id="statusBar">
+  <div class="status-dot" id="statusDot"></div>
+  <span id="statusMsg">Connecting…</span>
+  <span id="vocabBadge" style="display:none">0 words</span>
+</div>
+<div class="main-grid">
+  <nav class="sidebar">
+    <div class="sidebar-label">Arcane Queries</div>
+    <button class="nav-btn active" onclick="showPanel('similar')" id="nav-similar"><span class="nav-icon">⚔️</span> Find Similar</button>
+    <button class="nav-btn" onclick="showPanel('analogy')" id="nav-analogy"><span class="nav-icon">🔮</span> Word Analogy</button>
+    <button class="nav-btn" onclick="showPanel('similarity')" id="nav-similarity"><span class="nav-icon">⚖️</span> Similarity</button>
+    <button class="nav-btn" onclick="showPanel('odd')" id="nav-odd"><span class="nav-icon">🦹</span> Odd One Out</button>
+    <hr class="sidebar-divider">
+    <div class="sidebar-label">Visualization</div>
+    <button class="nav-btn" onclick="showPanel('viz')" id="nav-viz"><span class="nav-icon">🗺️</span> Word Map</button>
+    <hr class="sidebar-divider">
+    <div class="sidebar-label">Maester's Workshop</div>
+    <button class="nav-btn" onclick="showPanel('train')" id="nav-train"><span class="nav-icon">⚗️</span> Train Model</button>
+  </nav>
+  <main>
+    <section class="panel active" id="panel-similar">
+      <div class="panel-title">Find Similar Words</div>
+      <p class="panel-desc">Discover which words dwell nearest in the semantic realm of the given word.</p>
+      <div class="input-row">
+        <div class="field"><label>Word</label><input type="text" id="simWord" placeholder="dragon, stark, winter…" onkeydown="if(event.key==='Enter')querySimilar()"></div>
+        <div class="field" style="max-width:100px"><label>Results</label><input type="number" id="simTopN" value="10" min="3" max="30"></div>
+        <button class="btn btn-gold" onclick="querySimilar()">⚔️ Query</button>
+      </div>
+      <div id="simResults"></div>
+      <div class="empty-state" id="simEmpty">Type a word from the GoT universe and press Query.<br><span style="color:var(--gold);opacity:.5">✦ Try: dragon · stark · winter · throne · fire ✦</span></div>
+    </section>
+    <section class="panel" id="panel-analogy">
+      <div class="panel-title">Word Analogy</div>
+      <p class="panel-desc">Reveals the hidden arithmetic of meaning. king − man + woman = ?</p>
+      <div class="analogy-formula">
+        <span id="f-pos1" class="formula-result">A</span><span class="formula-op">+</span>
+        <span id="f-pos2" class="formula-result">B</span><span class="formula-op">−</span>
+        <span id="f-neg1" class="formula-result">C</span><span class="formula-eq">≈</span>
+        <span class="formula-result" id="f-answer">?</span>
+      </div>
+      <div class="input-row">
+        <div class="field"><label>Positive #1 (A)</label><input type="text" id="anaPos1" placeholder="king" oninput="updateFormula()"></div>
+        <div class="field"><label>Positive #2 (B, optional)</label><input type="text" id="anaPos2" placeholder="woman" oninput="updateFormula()"></div>
+        <div class="field"><label>Negative (C, optional)</label><input type="text" id="anaNeg1" placeholder="man" oninput="updateFormula()"></div>
+        <button class="btn btn-gold" onclick="queryAnalogy()">🔮 Reveal</button>
+      </div>
+      <div id="anaResults"></div>
+    </section>
+    <section class="panel" id="panel-similarity">
+      <div class="panel-title">Cosine Similarity</div>
+      <p class="panel-desc">Measure the semantic kinship between two words on a scale from −1 to 1.</p>
+      <div class="input-row">
+        <div class="field"><label>Word 1</label><input type="text" id="simW1" placeholder="stark" onkeydown="if(event.key==='Enter')querySim()"></div>
+        <div class="field"><label>Word 2</label><input type="text" id="simW2" placeholder="lannister" onkeydown="if(event.key==='Enter')querySim()"></div>
+        <button class="btn btn-gold" onclick="querySim()">⚖️ Measure</button>
+      </div>
+      <div id="simMeterResult"></div>
+    </section>
+    <section class="panel" id="panel-odd">
+      <div class="panel-title">Odd One Out</div>
+      <p class="panel-desc">Which word does not belong? The model shall reveal the traitor among them.</p>
+      <div class="input-row">
+        <div class="field"><label>Words (comma-separated, ≥ 3)</label><input type="text" id="oddWords" placeholder="stark, lannister, baratheon, dragon" onkeydown="if(event.key==='Enter')queryOdd()"></div>
+        <button class="btn btn-gold" onclick="queryOdd()">🦹 Find Traitor</button>
+      </div>
+      <div id="oddResults"></div>
+    </section>
+    <section class="panel" id="panel-viz">
+      <div class="panel-title">Word Map — t-SNE Visualization</div>
+      <p class="panel-desc">Project words into 2D space. Words close together share semantic meaning.</p>
+      <div class="viz-controls">
+        <div class="field" style="max-width:400px"><label>Seed words (comma-separated, or blank for top-200)</label><input type="text" id="vizWords" placeholder="stark, lannister, dragon, fire, ice…"></div>
+        <button class="btn btn-gold" onclick="queryViz()">🗺️ Generate Map</button>
+        <button class="btn btn-blood" onclick="clearViz()">✕ Clear</button>
+      </div>
+      <div id="vizCanvas"><canvas id="tsneCanvas"></canvas></div>
+      <p style="font-size:.78rem;color:var(--text-dim);margin-top:.5rem;font-style:italic;text-align:center">Hover to highlight · Drag to pan · Scroll to zoom</p>
+    </section>
+    <section class="panel" id="panel-train">
+      <div class="panel-title">Train New Model</div>
+      <p class="panel-desc">Forge a new model from the five books. Uses all CPU cores with OpenBLAS / Accelerate hardware acceleration.</p>
+      <div class="train-grid">
+        <div class="field"><label>Vector Size</label><select id="cfgVecSize"><option value="50">50 — Fast</option><option value="100">100 — Balanced</option><option value="150" selected>150 — Richer</option><option value="200">200 — High quality</option></select></div>
+        <div class="field"><label>Window Size</label><select id="cfgWindow"><option value="3">3 — Local</option><option value="5">5 — Balanced</option><option value="8" selected>8 — Broad</option><option value="12">12 — Wide</option></select></div>
+        <div class="field"><label>Algorithm</label><select id="cfgSg"><option value="1" selected>Skip-gram (better quality)</option><option value="0">CBOW (faster)</option></select></div>
+        <div class="field"><label>Min Word Count</label><select id="cfgMinCount"><option value="3">3 — Include rare</option><option value="5" selected>5 — Balanced</option><option value="10">10 — Common only</option></select></div>
+        <div class="field"><label>Epochs</label><select id="cfgEpochs"><option value="5" selected>5 — Quick</option><option value="10">10 — Standard</option><option value="20">20 — Deep</option></select></div>
+        <div class="field"><label>Negative Samples</label><select id="cfgNeg"><option value="5">5 — Fast</option><option value="10">10 — Balanced</option><option value="15" selected>15 — Better</option><option value="20">20 — Best</option></select></div>
+      </div>
+      <button class="btn btn-blood" id="trainBtn" onclick="startTraining()">⚗️ Begin Training</button>
+      <div class="progress-wrap" id="progressWrap">
+        <div class="progress-msg" id="progressMsg"></div>
+        <div class="progress-bar-outer"><div class="progress-bar-inner" id="progressBar" style="width:0%"></div></div>
+      </div>
+    </section>
+  </main>
+</div>
+<div class="tooltip" id="tooltip"></div>
+<script>
+const API='http://localhost:5000/api';
+let points=[],hoveredWord=null,isDragging=false,lastMouse={x:0,y:0};
+let transform={scale:1,tx:0,ty:0};
+let canvas,ctx;
+
+function showPanel(n){document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));document.getElementById('panel-'+n).classList.add('active');document.getElementById('nav-'+n).classList.add('active')}
+
+async function pollStatus(){
+  try{
+    const d=await(await fetch(API+'/status')).json();
+    const dot=document.getElementById('statusDot'),msg=document.getElementById('statusMsg'),badge=document.getElementById('vocabBadge');
+    dot.className='status-dot '+d.state;msg.textContent=d.message;
+    if(d.vocab_size>0){badge.style.display='inline';badge.textContent=d.vocab_size.toLocaleString()+' words'}else badge.style.display='none';
+    if(d.state==='training'){document.getElementById('progressWrap').classList.add('visible');document.getElementById('progressBar').style.width=d.progress+'%';document.getElementById('progressMsg').textContent=d.message}
+    else if(d.state==='ready'){document.getElementById('progressWrap').classList.remove('visible');document.getElementById('trainBtn').disabled=false}
+  }catch(e){document.getElementById('statusMsg').textContent='Cannot reach backend — is app.py running?';document.getElementById('statusDot').className='status-dot error'}
+}
+
+function renderResults(id,results,emptyId){
+  if(emptyId)document.getElementById(emptyId).style.display='none';
+  if(!results||!results.length){document.getElementById(id).innerHTML='<div class="empty-state">No results.</div>';return}
+  const max=results[0].score;
+  document.getElementById(id).innerHTML='<div class="results-grid">'+results.map((r,i)=>`<div class="result-card" style="animation-delay:${i*40}ms" onclick="document.getElementById('simWord').value='${r.word}';querySimilar()"><div><div class="result-word">${r.word}</div><div class="score-bar" style="width:${(r.score/max*100).toFixed(0)}%"></div></div><span class="result-score">${r.score.toFixed(3)}</span></div>`).join('')+'</div>'
+}
+
+function showError(id,msg){document.getElementById(id).innerHTML=`<p class="error-msg">⚠ ${msg}</p>`}
+
+async function querySimilar(){
+  const word=document.getElementById('simWord').value.trim(),topn=+document.getElementById('simTopN').value;
+  if(!word)return;
+  document.getElementById('simEmpty').style.display='none';
+  document.getElementById('simResults').innerHTML='<div class="empty-state" style="border-style:solid">Consulting the ravens…</div>';
+  try{const d=await(await fetch(API+'/similar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({word,topn})})).json();d.error?showError('simResults',d.error):renderResults('simResults',d.results,null)}catch(e){showError('simResults','Network error')}
+}
+
+function updateFormula(){
+  const a=document.getElementById('anaPos1').value||'A',b=document.getElementById('anaPos2').value||'B',c=document.getElementById('anaNeg1').value||'C';
+  document.getElementById('f-pos1').textContent=a;document.getElementById('f-pos2').textContent=b;document.getElementById('f-neg1').textContent=c;
+}
+
+async function queryAnalogy(){
+  const positive=[document.getElementById('anaPos1').value,document.getElementById('anaPos2').value].filter(Boolean);
+  const negative=[document.getElementById('anaNeg1').value].filter(Boolean);
+  if(!positive.length)return;
+  document.getElementById('anaResults').innerHTML='<div class="empty-state" style="border-style:solid">The maester consults ancient texts…</div>';
+  try{const d=await(await fetch(API+'/analogy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({positive,negative,topn:8})})).json();
+    if(d.error){showError('anaResults',d.error);return}
+    if(d.results[0])document.getElementById('f-answer').textContent=d.results[0].word;
+    renderResults('anaResults',d.results,null)
+  }catch(e){showError('anaResults','Network error')}
+}
+
+async function querySim(){
+  const w1=document.getElementById('simW1').value.trim(),w2=document.getElementById('simW2').value.trim();
+  if(!w1||!w2)return;
+  document.getElementById('simMeterResult').innerHTML='<div class="empty-state" style="border-style:solid">Measuring…</div>';
+  try{const d=await(await fetch(API+'/similarity',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({word1:w1,word2:w2})})).json();
+    if(d.error){showError('simMeterResult',d.error);return}
+    const pct=((d.similarity+1)/2*100).toFixed(1);
+    const label=d.similarity>.7?'Very similar — close allies':d.similarity>.4?'Moderately related':d.similarity>.1?'Distantly connected':'Strangers';
+    document.getElementById('simMeterResult').innerHTML=`<div class="sim-result"><div class="sim-words">${w1} <span style="color:var(--text-dim)">⟷</span> ${w2}</div><div class="sim-score">${d.similarity.toFixed(4)}</div><div class="sim-meter"><div class="sim-fill" style="width:0%" id="simFill"></div></div><div class="sim-label">${label}</div></div>`;
+    setTimeout(()=>{document.getElementById('simFill').style.width=Math.max(2,pct)+'%'},50)
+  }catch(e){showError('simMeterResult','Network error')}
+}
+
+async function queryOdd(){
+  const words=document.getElementById('oddWords').value.split(',').map(w=>w.trim()).filter(Boolean);
+  if(words.length<3){showError('oddResults','Please enter at least 3 words');return}
+  document.getElementById('oddResults').innerHTML='<div class="empty-state" style="border-style:solid">Searching for traitors…</div>';
+  try{const d=await(await fetch(API+'/doesnt_match',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({words})})).json();
+    if(d.error){showError('oddResults',d.error);return}
+    document.getElementById('oddResults').innerHTML=`<div class="word-chips">${words.map(w=>`<span class="word-chip ${w===d.odd_one_out?'odd-one':''}">${w}</span>`).join('')}</div><p style="color:var(--parchment-dim);font-style:italic;margin-top:.5rem">⚔️ The traitor: <strong style="color:#D44">${d.odd_one_out}</strong></p>`
+  }catch(e){showError('oddResults','Network error')}
+}
+
+function initCanvas(){
+  canvas=document.getElementById('tsneCanvas');ctx=canvas.getContext('2d');resizeCanvas();
+  canvas.addEventListener('mousemove',onMM);canvas.addEventListener('mousedown',e=>{isDragging=true;lastMouse={x:e.clientX,y:e.clientY}});
+  canvas.addEventListener('mouseup',()=>isDragging=false);canvas.addEventListener('wheel',e=>{transform.scale=Math.max(.2,Math.min(8,transform.scale*(e.deltaY>0?.9:1.1)));drawViz()},{passive:true});
+  window.addEventListener('resize',resizeCanvas)
+}
+
+function resizeCanvas(){if(!canvas)return;const r=canvas.parentElement.getBoundingClientRect();canvas.width=r.width;canvas.height=r.height||r.width*9/16;drawViz()}
+
+function onMM(e){
+  if(isDragging){transform.tx+=e.clientX-lastMouse.x;transform.ty+=e.clientY-lastMouse.y;lastMouse={x:e.clientX,y:e.clientY};drawViz();return}
+  const r=canvas.getBoundingClientRect(),mx=(e.clientX-r.left-canvas.width/2-transform.tx)/transform.scale,my=(e.clientY-r.top-canvas.height/2-transform.ty)/transform.scale;
+  const tip=document.getElementById('tooltip');
+  const found=points.find(p=>Math.abs(p.sx-mx)<30&&Math.abs(p.sy-my)<12);
+  if(found){hoveredWord=found.word;tip.style.display='block';tip.style.left=(e.clientX+12)+'px';tip.style.top=(e.clientY-8)+'px';tip.textContent=found.word}
+  else{hoveredWord=null;tip.style.display='none'}
+  drawViz()
+}
+
+function drawViz(){
+  if(!ctx)return;ctx.clearRect(0,0,canvas.width,canvas.height);
+  if(!points.length){ctx.fillStyle='rgba(122,106,80,.3)';ctx.font="italic 14px 'EB Garamond',serif";ctx.textAlign='center';ctx.fillText('Generate a map to visualize word relationships',canvas.width/2,canvas.height/2);return}
+  ctx.save();ctx.translate(canvas.width/2+transform.tx,canvas.height/2+transform.ty);ctx.scale(transform.scale,transform.scale);
+  points.forEach(p=>{
+    const h=p.word===hoveredWord,fs=h?14:11;
+    ctx.font=`${h?'bold ':''} ${fs}px 'EB Garamond',serif`;
+    ctx.beginPath();ctx.arc(p.sx,p.sy,h?4:2.5,0,Math.PI*2);ctx.fillStyle=h?'#E8C96A':p.color;ctx.fill();
+    ctx.fillStyle=h?'#E8C96A':p.color;ctx.globalAlpha=h?1:.8;ctx.fillText(p.word,p.sx+6,p.sy+4);ctx.globalAlpha=1
+  });ctx.restore()
+}
+
+function wordColor(w){const houses={stark:'#5BA3C9',lannister:'#C9A84C',targaryen:'#E84A00',baratheon:'#8B4FD8',tully:'#4A90D9',tyrell:'#4CAF50',greyjoy:'#607D8B',martell:'#FF6B35'};for(const[h,c]of Object.entries(houses))if(w.includes(h))return c;let hash=0;for(const c of w)hash=c.charCodeAt(0)+((hash<<5)-hash);return`hsl(${Math.abs(hash)%360},50%,65%)`}
+
+async function queryViz(){
+  const seeds=document.getElementById('vizWords').value.split(',').map(w=>w.trim()).filter(Boolean);
+  canvas.style.opacity='.3';
+  try{
+    let words=[...seeds];
+    if(seeds.length>0&&seeds.length<40){
+      for(const seed of seeds.slice(0,8)){
+        try{const d=await(await fetch(API+'/similar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({word:seed,topn:10})})).json();if(d.results)words.push(...d.results.map(r=>r.word))}catch(e){}
+      }
+      words=[...new Set(words)]
+    }
+    const d=await(await fetch(API+'/cluster',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({words})})).json();
+    if(d.error){alert(d.error);canvas.style.opacity='1';return}
+    const xs=d.points.map(p=>p.x),ys=d.points.map(p=>p.y);
+    const xmin=Math.min(...xs),xmax=Math.max(...xs),ymin=Math.min(...ys),ymax=Math.max(...ys);
+    const sc=Math.min(canvas.width,canvas.height)*.4;
+    points=d.points.map(p=>({word:p.word,sx:((p.x-xmin)/(xmax-xmin||1)-.5)*sc,sy:((p.y-ymin)/(ymax-ymin||1)-.5)*sc,color:wordColor(p.word)}));
+    transform={scale:1,tx:0,ty:0};canvas.style.opacity='1';drawViz()
+  }catch(e){alert('Visualization failed: '+e.message);canvas.style.opacity='1'}
+}
+
+function clearViz(){points=[];transform={scale:1,tx:0,ty:0};drawViz()}
+
+async function startTraining(){
+  document.getElementById('trainBtn').disabled=true;document.getElementById('progressWrap').classList.add('visible');
+  try{await fetch(API+'/train',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({vector_size:+document.getElementById('cfgVecSize').value,window:+document.getElementById('cfgWindow').value,sg:+document.getElementById('cfgSg').value,min_count:+document.getElementById('cfgMinCount').value,epochs:+document.getElementById('cfgEpochs').value,negative:+document.getElementById('cfgNeg').value})})}catch(e){alert('Training request failed');document.getElementById('trainBtn').disabled=false}
+}
+
+window.addEventListener('DOMContentLoaded',()=>{initCanvas();pollStatus();setInterval(pollStatus,2000);updateFormula()})
+</script>
+</body>
+</html>
